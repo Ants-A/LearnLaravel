@@ -60,6 +60,23 @@ it('rejects invalid post submissions and preserves existing data', function () {
     $this->assertDatabaseHas('posts', ['id' => $post->id, 'title' => 'Original', 'body' => 'Original body']);
 });
 
+it('renders validation errors and retains submitted values', function () {
+    $this->actingAs(User::factory()->create())->from(route('admin.posts.create'))
+        ->post(route('admin.posts.store'), ['title' => 'Retained title', 'body' => ''])
+        ->assertRedirect(route('admin.posts.create'));
+
+    $this->get(route('admin.posts.create'))->assertOk()
+        ->assertSee('Retained title')->assertSee('The body field is required.');
+});
+
+it('displays the correct navigation for guests and authenticated users', function () {
+    $this->get(route('home'))->assertOk()->assertSee(route('login'))->assertSee(route('register'))
+        ->assertDontSee(route('admin.posts.create'));
+    $this->actingAs(User::factory()->create())->get(route('home'))->assertOk()
+        ->assertSee(route('admin.posts.index'))->assertSee(route('admin.posts.create'))
+        ->assertSee(route('dashboard'))->assertSee(route('profile.edit'))->assertSee(route('logout'));
+});
+
 it('shows public post excerpts and full escaped content', function () {
     $post = Post::factory()->create(['title' => 'Public post', 'body' => str_repeat('a', 160).'<script>bad</script>']);
     $this->get(route('home'))->assertOk()->assertSee(route('posts.show', $post))->assertDontSee('<script>bad</script>', false);

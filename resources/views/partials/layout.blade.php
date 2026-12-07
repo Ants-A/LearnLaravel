@@ -10,6 +10,9 @@
 <body>
     @include('partials.nav')
     <div class="container mx-auto">
+        @if (session('status'))
+            <div class="alert alert-success my-4" role="status">{{ session('status') }}</div>
+        @endif
         @yield('content')
     </div>
 </body>
